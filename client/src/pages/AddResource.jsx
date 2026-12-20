@@ -28,16 +28,63 @@ const AddResource = () => {
             ...formData,
             [name]: value
         });
+
+        setError("");
     };
 
+    // VALIDATE CONTACT NUMBER AND WEBSITE
+    const validateForm = () => {
+
+        const { contactNumber, websiteLink } = formData;
+
+        // CONTACT NUMBER VALIDATION
+        if (contactNumber.trim() !== "" &&
+            !/^[6-9]\d{9}$/.test(contactNumber.trim())) {
+
+            return "Please enter a valid 10-digit contact number.";
+        }
+
+        // WEBSITE URL VALIDATION
+        if (websiteLink.trim() !== "") {
+
+            try {
+                const url = new URL(websiteLink.trim());
+
+                if (
+                    !["http:", "https:"].includes(url.protocol) ||
+                    !url.hostname.includes(".")
+                ) {
+                    return "Please enter a valid website URL.";
+                }
+
+            } catch {
+                return "Please enter a valid website URL.";
+            }
+        }
+
+        return "";
+    };
+
+    // FORM SUBMISSION
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        const validationError = validateForm();
+
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
 
         try {
             setLoading(true);
             setError("");
 
-            await addResource(formData);
+            await addResource({
+                ...formData,
+                contactNumber: formData.contactNumber.trim(),
+                websiteLink: formData.websiteLink.trim()
+            });
 
             alert("Resource added successfully!");
             navigate("/dashboard");
@@ -62,7 +109,7 @@ const AddResource = () => {
                 <h1>Add New Resource</h1>
                 <p>Enter the details of the resource below.</p>
 
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} noValidate>
 
                     <label>Resource Title *</label>
                     <input
@@ -103,14 +150,14 @@ const AddResource = () => {
                     <input
                         type="text"
                         name="contactNumber"
-                        placeholder="Enter contact number"
+                        placeholder="Enter 10-digit contact number"
                         value={formData.contactNumber}
                         onChange={handleChange}
                     />
 
                     <label>Website Link</label>
                     <input
-                        type="url"
+                        type="text"
                         name="websiteLink"
                         placeholder="https://example.com"
                         value={formData.websiteLink}
@@ -129,7 +176,9 @@ const AddResource = () => {
                     </select>
 
                     {error && (
-                        <p className="error-message">{error}</p>
+                        <p className="error-message">
+                            {error}
+                        </p>
                     )}
 
                     <button type="submit" disabled={loading}>
