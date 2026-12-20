@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
-
 import { addResource } from "../services/api";
 
 const AddResource = () => {
@@ -21,6 +20,7 @@ const AddResource = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
+    // HANDLE INPUT CHANGES
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -32,23 +32,40 @@ const AddResource = () => {
         setError("");
     };
 
-    // VALIDATE CONTACT NUMBER AND WEBSITE
+    // FORM VALIDATION
     const validateForm = () => {
 
-        const { contactNumber, websiteLink } = formData;
+        const title = formData.title.trim();
+        const description = formData.description.trim();
+        const contactNumber = formData.contactNumber.trim();
+        const websiteLink = formData.websiteLink.trim();
 
-        // CONTACT NUMBER VALIDATION
-        if (contactNumber.trim() !== "" &&
-            !/^[6-9]\d{9}$/.test(contactNumber.trim())) {
+        if (!title) {
+            return "Please enter the resource title.";
+        }
 
+        if (!formData.category) {
+            return "Please select a category.";
+        }
+
+        if (description.length < 20) {
+            return "Description must contain at least 20 characters.";
+        }
+
+        if (description.length > 500) {
+            return "Description cannot exceed 500 characters.";
+        }
+
+        if (
+            contactNumber !== "" &&
+            !/^[6-9]\d{9}$/.test(contactNumber)
+        ) {
             return "Please enter a valid 10-digit contact number.";
         }
 
-        // WEBSITE URL VALIDATION
-        if (websiteLink.trim() !== "") {
-
+        if (websiteLink !== "") {
             try {
-                const url = new URL(websiteLink.trim());
+                const url = new URL(websiteLink);
 
                 if (
                     !["http:", "https:"].includes(url.protocol) ||
@@ -69,6 +86,7 @@ const AddResource = () => {
     const handleSubmit = async (e) => {
         e.preventDefault();
 
+        // CHECK VALIDATION BEFORE API CALL
         const validationError = validateForm();
 
         if (validationError) {
@@ -82,6 +100,8 @@ const AddResource = () => {
 
             await addResource({
                 ...formData,
+                title: formData.title.trim(),
+                description: formData.description.trim(),
                 contactNumber: formData.contactNumber.trim(),
                 websiteLink: formData.websiteLink.trim()
             });
@@ -136,15 +156,19 @@ const AddResource = () => {
                     </select>
 
                     <label>Description *</label>
+
                     <textarea
                         name="description"
                         placeholder="Enter at least 20 characters"
                         value={formData.description}
                         onChange={handleChange}
-                        minLength={20}
                         rows={5}
                         required
                     />
+
+                    <small>
+                        {formData.description.length} / 500 characters
+                    </small>
 
                     <label>Contact Number</label>
                     <input
@@ -189,7 +213,6 @@ const AddResource = () => {
                 </form>
 
             </div>
-
         </div>
     );
 };
